@@ -70,6 +70,21 @@ def test_convert_mags(pbname):
     assert abs(flux - 1.0) < 1e-5, "Vega flux is not within expected range"
 
 
+@pytest.mark.parametrize("dtype", ["photon", "energy"])
+@pytest.mark.parametrize("method", ["get_flux", "get_Nphotons"])
+@pytest.mark.parametrize("order", [[3, 2, 1, 0], [2, 0, 3, 1]])
+def test_flux_any_wavelength_order(dtype, method, order):
+    """Test that the order of the spectrum does not change its flux"""
+    wave = np.array([4000.0, 5000.0, 6000.0, 7000.0])
+    flux = np.array([1.0, 2.0, 4.0, 8.0])
+    f = Filter(wave, np.array([0.0, 1.0, 0.5, 0.0]), dtype=dtype, unit="AA")
+    AA, flam = config.units.U("AA"), config.units.U("flam")
+
+    expected = getattr(f, method)(wave * AA, flux * flam)
+    value = getattr(f, method)(wave[order] * AA, flux[order] * flam)
+    assert abs(value / expected - 1.0) < 1e-12
+
+
 def test_vega_reference_non_overlapping():
     """Test the code is robust to the lack of Vega reference
 

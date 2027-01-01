@@ -52,6 +52,16 @@ def _split_value_unit(q: Union[QuantityType, Any]) -> tuple[Any, Union[str, None
         return q, None
 
 
+def _sort_spectrum(
+    slamb: QuantityType, sflux: QuantityType
+) -> tuple[QuantityType, QuantityType]:
+    """Order a spectrum by increasing wavelength, as `Filter` does for its curve"""
+    order = np.argsort(_drop_units(slamb), kind="stable")
+    if np.shape(_drop_units(sflux))[-1:] == order.shape:
+        sflux = sflux[..., order]
+    return slamb[order], sflux
+
+
 class Filter:
     """Evolution of Filter that makes sure the input spectra and output fluxes
     have units to avoid mis-interpretation.
@@ -673,6 +683,7 @@ class Filter:
         Nphotons: QuantityType
             Integrated number of photons through the filter
         """
+        slamb_in_AA, sflux_in_flam = _sort_spectrum(slamb_in_AA, sflux_in_flam)
         passb = self.reinterp(slamb_in_AA)
         wave = passb._wavelength
         dlambda = np.diff(wave)
@@ -710,6 +721,7 @@ class Filter:
         flux: QuantityType
             Energy of the spectrum within the filter in erg*s**-1*cm**-2*AA**-1
         """
+        slamb_in_AA, sflux_in_flam = _sort_spectrum(slamb_in_AA, sflux_in_flam)
         passb = self.reinterp(slamb_in_AA)
         ifT = passb.transmit
 
